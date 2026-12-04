@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic Sequence Diagrams — Layout &amp; Interactive Editor</title>
+  <link rel="stylesheet" href="./web/editor/editor.css" />
+  <link rel="stylesheet" href="./web/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <h1 class="app-title">Dynamic Sequence Diagrams</h1>
+      <div class="app-toolbar">
+        <button id="btn-save" type="button" class="btn btn-primary">Save Layout</button>
+        <button id="btn-reset" type="button" class="btn">Reset Auto Layout</button>
+        <button id="btn-export" type="button" class="btn">Export JSON</button>
+        <label class="btn file-btn">
+          Import JSON
+          <input id="input-import" type="file" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <span id="status-text">Loading diagram...</span>
+      <span class="hints">
+        Drag lifelines horizontally · Drag arrows vertically · Drag fragment tags / bottom-right corner · Right-click to create ignore/consider · Click ignore/consider tag to edit list
+      </span>
+    </div>
+
+    <div id="diagram-canvas"></div>
+  </div>
+
+  <script type="module" src="./web/app.js"></script>
+</body>
+</html>
