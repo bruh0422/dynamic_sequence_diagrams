@@ -105,3 +105,17 @@ All three modules (**Part 1: Layout Engine**, **Part 2: Interactive Editor**, **
 - **Part 3 (`web/persistence/...` + `index.html`)**:
   - Calls `computeInitialLayout(rawDiagram)` only when no saved `LayoutModel` exists for `diagramId` (or when the user explicitly clicks Reset Layout).
   - Restores saved `LayoutModel` directly on reopen without re-running initial layout.
+
+---
+
+## 4. Backward-Compatible UML 2.5.1 Extensions (Stage 1 Integration)
+
+All existing `RawDiagram` and `LayoutModel` files remain 100% valid without modification. Optional UML 2.5.1 fields supported by the unified renderer (`web/renderer/sequenceSvgRenderer.js`) and interactive editor:
+
+- Top-level: `title?: string`, `showFrame?: boolean` (defaults to `true`, renders `sd <title>`), `activations?: Array`, `references?: Array`, `notes?: Array`.
+- `lifelines[]`: `role?: "participant" | "actor" | "boundary" | "control" | "entity" | "database"`, `headerWidth?: number`.
+- `messages[]`: `type?: "synchronous" | "asynchronous" | "reply" | "self" | "create" | "destroy" | "found" | "lost"`, `label?: string`, `guard?: string`, `side?: "left" | "right"`.
+- `fragments[]`: supports all 12 UML operators (`alt`, `par`, `loop`, `opt`, `break`, `critical`, `neg`, `assert`, `ignore`, `consider`, `strict`, `seq`), plus optional `guard?: string`, `operands?: Array<{ guard?: string, messageIds?: string[], dividerY?: number }>`, `dividers?: number[]`.
+- `references[]`: `{ id, label, x, y, width, height, lifelineIds? }` (UML `ref` interaction use frame).
+- `activations[]`: `{ id?, lifeline, startMessageId?, endMessageId?, startY?, endY?, level? }`.
+- `notes[]`: `{ id, text, x, y, width, height, targetLifeline? }`.
