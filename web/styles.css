@@ -4,18 +4,18 @@
 
 body {
   margin: 0;
-  padding: 20px;
+  padding: 18px;
   background: #f1f5f9;
   color: #0f172a;
   font-family: system-ui, -apple-system, sans-serif;
 }
 
 .app-shell {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .app-header {
@@ -30,21 +30,45 @@ body {
   border-radius: 8px;
 }
 
+.app-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .app-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
+}
+
+.demo-select {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+  max-width: 340px;
 }
 
 .app-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.toolbar-sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: #cbd5e1;
 }
 
 .btn {
-  padding: 7px 14px;
+  padding: 6px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   background: #ffffff;

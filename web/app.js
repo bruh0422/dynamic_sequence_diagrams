@@ -7,17 +7,25 @@ import {
   saveLayout,
   serializeLayout,
 } from "./persistence/storage.js";
+import { BUILTIN_DEMOS } from "./shared/demos.js";
 
 const canvasEl = document.getElementById("diagram-canvas");
 const statusEl = document.getElementById("status-text");
+const demoSelect = document.getElementById("select-demo");
+const addLifelineBtn = document.getElementById("btn-add-lifeline");
+const addMessageBtn = document.getElementById("btn-add-message");
+const addFragmentBtn = document.getElementById("btn-add-fragment");
+const addRefBtn = document.getElementById("btn-add-ref");
 const saveBtn = document.getElementById("btn-save");
 const resetBtn = document.getElementById("btn-reset");
+const exportSvgBtn = document.getElementById("btn-export-svg");
 const exportBtn = document.getElementById("btn-export");
 const importInput = document.getElementById("input-import");
 
 let currentRaw = null;
 let editor = null;
 let hasUnsavedChanges = false;
+const rawCache = new Map();
 
 function setStatus(text, isDirty = false) {
   hasUnsavedChanges = isDirty;
@@ -25,29 +33,86 @@ function setStatus(text, isDirty = false) {
   saveBtn.classList.toggle("is-dirty", isDirty);
 }
 
-async function init() {
-  const res = await fetch("./web/shared/sample-raw.json");
+async function resolveDemoRaw(demo) {
+  if (demo.raw) return JSON.parse(JSON.stringify(demo.raw));
+  if (rawCache.has(demo.id)) return JSON.parse(JSON.stringify(rawCache.get(demo.id)));
+  const res = await fetch(demo.rawUrl);
   if (!res.ok) {
-    setStatus(`Failed to load sample-raw.json (${res.status})`);
-    return;
+    throw new Error(`Failed to load ${demo.rawUrl} (${res.status})`);
   }
-  currentRaw = await res.json();
+  const data = await res.json();
+  rawCache.set(demo.id, data);
+  return JSON.parse(JSON.stringify(data));
+}
+
+async function loadDemoById(demoId) {
+  const demo = BUILTIN_DEMOS.find((d) => d.id === demoId) || BUILTIN_DEMOS[0];
+  currentRaw = await resolveDemoRaw(demo);
 
   const { model, source } = loadOrComputeLayout(currentRaw, computeInitialLayout);
 
-  editor = mountEditor(canvasEl, model, {
-    onChange() {
-      setStatus("Unsaved edits (click Save Layout to persist)", true);
-    },
-  });
+  if (!editor) {
+    editor = mountEditor(canvasEl, model, {
+      onChange() {
+        setStatus("Unsaved edits (click Save Layout to persist)", true);
+      },
+    });
+  } else {
+    editor.setModel(model);
+  }
 
   if (source === "saved") {
     const savedTime = model.savedAt ? ` (${new Date(model.savedAt).toLocaleTimeString()})` : "";
     setStatus(`Restored saved layout for "${model.diagramId}"${savedTime}`, false);
   } else {
-    setStatus(`Computed initial layout for "${model.diagramId}" (${model.layoutMeta?.orderingMethod || "auto"})`, false);
+    const costInfo =
+      model.layoutMeta?.cost !== undefined
+        ? `, unwanted lifelines: ${model.layoutMeta.cost.unwantedLifelines}`
+        : "";
+    setStatus(
+      `Computed initial layout for "${model.diagramId}" (${model.layoutMeta?.orderingMethod || "auto"}${costInfo})`,
+      false
+    );
   }
 }
+
+function populateDemoSelect() {
+  if (!demoSelect) return;
+  demoSelect.innerHTML = "";
+  for (const demo of BUILTIN_DEMOS) {
+    const opt = document.createElement("option");
+    opt.value = demo.id;
+    opt.textContent = demo.name;
+    demoSelect.appendChild(opt);
+  }
+}
+
+async function init() {
+  populateDemoSelect();
+  await loadDemoById(BUILTIN_DEMOS[0].id);
+}
+
+demoSelect?.addEventListener("change", () => {
+  loadDemoById(demoSelect.value).catch((err) => {
+    setStatus(`Failed to load preset: ${err.message}`, hasUnsavedChanges);
+  });
+});
+
+addLifelineBtn?.addEventListener("click", () => {
+  editor?.openAddLifeline();
+});
+
+addMessageBtn?.addEventListener("click", () => {
+  editor?.openAddMessage();
+});
+
+addFragmentBtn?.addEventListener("click", () => {
+  editor?.startDrawMode("alt");
+});
+
+addRefBtn?.addEventListener("click", () => {
+  editor?.startDrawMode("ref");
+});
 
 saveBtn.addEventListener("click", () => {
   if (!editor) return;
@@ -61,6 +126,20 @@ resetBtn.addEventListener("click", () => {
   const fresh = computeInitialLayout(currentRaw);
   editor.setModel(fresh);
   setStatus(`Reset "${fresh.diagramId}" to automatic layout`, false);
+});
+
+exportSvgBtn?.addEventListener("click", () => {
+  if (!editor) return;
+  const model = editor.getModel();
+  const svgString = editor.exportSvg();
+  const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${model.diagramId || "diagram"}.svg`;
+  a.click();
+  URL.revokeObjectURL(url);
+  setStatus(`Exported ${a.download}`, hasUnsavedChanges);
 });
 
 exportBtn.addEventListener("click", () => {
